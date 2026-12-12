@@ -13,7 +13,7 @@ Prérequis : Node.js 22.13 ou plus récent.
 
 ```bash
 npm install          # installe aussi server/ et client/
-npm run seed         # initialise la base avec les 37 livres de la vidéo de l'armoire
+npm run seed         # initialise la base avec les livres de la vidéo du meuble 1
 ```
 
 ### Développement
@@ -40,7 +40,7 @@ docker build -t recybook .
 docker run -d -p 8080:3000 -v recybook-data:/app/data --name recybook recybook
 ```
 
-Ouvrez <http://localhost:8080>. Au premier démarrage, la base est initialisée avec les 37 livres de `seed/` ;
+Ouvrez <http://localhost:8080>. Au premier démarrage, la base est initialisée avec les livres du meuble 1 (`seed/`) ;
 le volume `recybook-data` conserve la base et vos modifications d'un conteneur à l'autre.
 L'image ne contient pas ffmpeg : pour initialiser la base depuis une autre vidéo, lancez
 `npm run import-video` hors de Docker, puis copiez le dossier `data/` dans le volume.
@@ -53,17 +53,22 @@ automatique des couvertures, par exemple hors ligne).
 
 L'import vidéo ne sert qu'à **remplir la base au départ** ; il n'est pas proposé dans l'interface web.
 
-### Avec la vidéo de l'armoire (déjà analysée)
+### Avec la vidéo du meuble 1 (déjà analysée)
 
-Les 37 livres reconnus dans la vidéo `PXL_20260731_114114534.TS.mp4` (armoire vitrée, 2 étagères) sont
-fournis dans `seed/armoire_video.json`, avec les images sources dans `seed/frames/` :
+Les livres reconnus dans la vidéo `Meuble 1.mp4` (222 fiches sur 6 étagères) sont fournis dans
+`seed/meuble1.json`, avec les images sources dans `seed/frames/` :
 
 ```bash
-npm run seed
+npm run seed                 # ajoute les livres (sans créer de doublons)
+npm run seed -- --replace    # vide d'abord la base, puis charge le meuble 1
 ```
 
-Relancer la commande ne crée pas de doublons. Les livres arrivent avec le statut « à vérifier » : relisez en
-priorité ceux dont la note signale une tranche peu lisible.
+Avec Docker, une base déjà créée n'est pas touchée au démarrage. Pour la remplacer :
+`docker exec recybook node server/dist/seed.js --replace`.
+
+Les livres arrivent avec le statut « à vérifier ». Un titre présent en plusieurs exemplaires n'a qu'une fiche,
+le nombre d'exemplaires est indiqué en note. Relisez en priorité les fiches dont la note signale une tranche
+peu lisible (confiance < 0,7), et celles de l'étagère du bas, filmée seulement en bord d'image.
 
 ### Avec une autre vidéo
 
@@ -128,7 +133,7 @@ server/                 serveur Express
   src/videoImport.ts    initialisation depuis une vidéo (ffmpeg + Claude), en ligne de commande
   src/seed.ts           initialisation avec les livres de seed/
   src/covers.ts         recherche et cache des couvertures (Open Library, Google Books)
-seed/                   livres identifiés dans la vidéo de l'armoire + images
+seed/                   livres identifiés dans la vidéo du meuble 1 + images
 data/                   base SQLite, couvertures en cache, images extraites (non versionné)
 ```
 
