@@ -32,7 +32,23 @@
         </select>
       </label>
       <label class="check"><input name="is_read" type="checkbox" [(ngModel)]="draft.is_read"> Lu</label>
-      <div class="field">Note <app-star-rating [(rating)]="draft.rating" /></div>
+      <div class="field">Ma note <app-star-rating [(rating)]="draft.rating" /></div>
+      @if (current(); as b) {
+        <div class="wide web-rating-box">
+          <span>Note des lecteurs :
+            @if (webRatingLabel(b); as web) {
+              <strong>{{ web }}</strong>&nbsp;<span class="muted">sur {{ b.web_rating_source }}</span>
+            } @else if (b.web_rating_status === null) {
+              <span class="muted">recherche en cours…</span>
+            } @else {
+              <span class="muted">aucune trouvée</span>
+            }
+          </span>
+          <button type="button" (click)="searchWebRating()" [disabled]="searchingRating()">
+            {{ searchingRating() ? 'Recherche…' : 'Rechercher la note' }}
+          </button>
+        </div>
+      }
       <label class="wide">URL de la couverture (laisser vide pour la recherche automatique)
         <input name="cover_url" type="url" placeholder="https://…" [(ngModel)]="draft.cover_url">
       </label>

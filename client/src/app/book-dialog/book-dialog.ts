@@ -1,7 +1,7 @@
 import { Component, ElementRef, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../api.service';
-import { Book, BookDraft, coverSrc } from '../models';
+import { Book, BookDraft, coverSrc, webRatingLabel } from '../models';
 import { StarRating } from '../star-rating/star-rating';
 
 const EMPTY: BookDraft = {
@@ -27,6 +27,8 @@ export class BookDialog {
   protected draft: BookDraft = { ...EMPTY };
   protected readonly saving = signal(false);
   protected readonly coverSrc = coverSrc;
+  protected readonly webRatingLabel = webRatingLabel;
+  protected readonly searchingRating = signal(false);
   /** Livre affiché, mis à jour après une recherche de couverture. */
   protected readonly current = signal<Book | null>(null);
   protected readonly searching = signal(false);
@@ -39,7 +41,10 @@ export class BookDialog {
       const book = this.book();
       if (book) {
         this.current.set(book);
-        const { id: _id, confidence: _c, source_frame: _s, cover_status: _cs, updated_at: _u, ...fields } = book;
+        const {
+          id: _id, confidence: _c, source_frame: _s, cover_status: _cs, updated_at: _u,
+          web_rating: _w, web_rating_count: _wc, web_rating_source: _ws, web_rating_status: _wst, ...fields
+        } = book;
         this.draft = { ...EMPTY, ...fields };
       }
       this.dialog().nativeElement.showModal();
@@ -85,6 +90,23 @@ export class BookDialog {
       this.error.set((err as Error).message);
     } finally {
       this.searching.set(false);
+    }
+  }
+
+  protected async searchWebRating(): Promise<void> {
+    const book = this.book();
+    if (!book) return;
+    this.searchingRating.set(true);
+    this.error.set(null);
+    try {
+      const updated = await this.api.searchWebRating(book.id);
+      this.current.set(updated);
+      this.changed = true;
+      if (updated.web_rating_status !== 'found') this.error.set('Aucune note de lecteurs trouvée pour ce livre.');
+    } catch (err) {
+      this.error.set((err as Error).message);
+    } finally {
+      this.searchingRating.set(false);
     }
   }
 

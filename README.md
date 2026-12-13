@@ -49,6 +49,20 @@ Variables d'environnement : `PORT` (défaut 3000), `RECYBOOK_DATA` (dossier des 
 `GOOGLE_BOOKS_API_KEY` (facultatif, voir « Couvertures »), `RECYBOOK_COVERS=off` (désactive la recherche
 automatique des couvertures, par exemple hors ligne).
 
+## Notes des lecteurs
+
+Au démarrage, le serveur cherche en arrière-plan la note moyenne des lecteurs de chaque livre, sur
+**Open Library**, sinon sur **Google Books**. Elle s'affiche sous vos étoiles avec le nombre de votes, et reste
+séparée de votre note personnelle. Beaucoup de livres en français ont peu ou pas de votes sur ces sites :
+une moyenne sur 2 ou 3 votes est peu fiable.
+
+```bash
+npm run web-ratings             # cherche les notes jamais cherchées
+npm run web-ratings -- --all    # recommence pour tous les livres
+```
+
+`RECYBOOK_WEB_RATINGS=off` désactive la recherche automatique.
+
 ## Initialisation de la base
 
 L'import vidéo ne sert qu'à **remplir la base au départ** ; il n'est pas proposé dans l'interface web.
@@ -117,6 +131,7 @@ L'API Google Books limite le nombre de requêtes anonymes ; avec beaucoup de liv
 
 - Recherche (titre, auteur, ISBN, notes), filtres par statut / étagère / genre / note, tri
 - Note sur 5 étoiles, dans la liste ou la fiche (recliquer la note actuelle l'efface)
+- Note des lecteurs récupérée sur le web (Open Library, sinon Google Books), avec le nombre de votes
 - Ajout, modification, suppression ; couverture officielle de chaque livre
 - Case « Lu », validation livre par livre ou en une fois
 - Export CSV (compatible Excel)
@@ -143,7 +158,8 @@ data/                   base SQLite, couvertures en cache, images extraites (non
 
 | Méthode | Route | Rôle |
 |---|---|---|
-| GET | `/api/books?q=&status=&shelf=&genre=&min_rating=&sort=` | liste filtrée (`min_rating` : 1 à 5 = au moins N étoiles, 0 = pas noté ; `sort` : position, title, author, rating, recent) |
+| GET | `/api/books?q=&status=&shelf=&genre=&min_rating=&sort=` | liste filtrée (`min_rating` : 1 à 5 = au moins N étoiles, 0 = pas noté ; `sort` : position, title, author, rating, web_rating, recent) |
+| POST | `/api/books/:id/web-rating/search` | relance la recherche de la note des lecteurs |
 | GET / PATCH / DELETE | `/api/books/:id` | lire, modifier, supprimer un livre |
 | POST | `/api/books` | ajouter un livre |
 | POST | `/api/books/validate-all` | valider tous les livres « à vérifier » |

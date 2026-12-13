@@ -37,7 +37,8 @@
     <option value="position">Ordre dans le meuble</option>
     <option value="title">Titre</option>
     <option value="author">Auteur</option>
-    <option value="rating">Mieux notés</option>
+    <option value="rating">Mieux notés (ma note)</option>
+    <option value="web_rating">Mieux notés (lecteurs)</option>
     <option value="recent">Ajout récent</option>
   </select>
   <button class="primary" (click)="editing.set('new')">+ Ajouter</button>
@@ -79,6 +80,9 @@
         </td>
         <td (click)="$event.stopPropagation()">
           <app-star-rating [rating]="book.rating" (ratingChange)="rate(book, $event)" />
+          @if (webRatingLabel(book); as web) {
+            <span class="web-rating muted" [title]="'Note des lecteurs sur ' + book.web_rating_source">Lecteurs : {{ web }}</span>
+          }
         </td>
         <td (click)="$event.stopPropagation()">
           @if (book.status === 'a_verifier') {

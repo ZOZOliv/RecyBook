@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../api.service';
 import { BookDialog } from '../book-dialog/book-dialog';
 import { StarRating } from '../star-rating/star-rating';
-import { Book, BookFilters, STATUS_LABELS, Stats, coverSrc } from '../models';
+import { Book, BookFilters, STATUS_LABELS, Stats, coverSrc, webRatingLabel } from '../models';
 
 @Component({
   selector: 'app-library',
@@ -15,6 +15,7 @@ export class Library {
 
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly coverSrc = coverSrc;
+  protected readonly webRatingLabel = webRatingLabel;
   private coverPoll: ReturnType<typeof setTimeout> | undefined;
   protected readonly books = signal<Book[]>([]);
   protected readonly stats = signal<Stats | null>(null);
@@ -65,9 +66,9 @@ export class Library {
       const books = await this.api.listBooks(filters);
       this.books.set(books);
       this.error.set(null);
-      // Les couvertures sont cherchées en arrière-plan par le serveur : on rafraîchit tant qu'il en reste.
+      // Les couvertures et notes web sont cherchées en arrière-plan par le serveur : on rafraîchit tant qu'il en reste.
       clearTimeout(this.coverPoll);
-      if (books.some((b) => b.cover_status === null)) {
+      if (books.some((b) => b.cover_status === null || b.web_rating_status === null)) {
         this.coverPoll = setTimeout(() => this.loadBooks(this.filters()), 3000);
       }
     } catch (err) {

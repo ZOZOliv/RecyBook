@@ -11,7 +11,8 @@
     "seed": "npm --prefix server run seed",
     "import-video": "npm --prefix server run import-video --",
     "covers": "npm --prefix server run covers --",
-    "typecheck": "npm --prefix server run typecheck"
+    "typecheck": "npm --prefix server run typecheck",
+    "web-ratings": "npm --prefix server run web-ratings --"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"

@@ -59,6 +59,8 @@ div.cover-large.no-cover { opacity: 1; display: flex; align-items: center; justi
 .actions { display: flex; gap: 8px; margin-top: 8px; }
 .spacer { flex: 1; }
 .author-inline { display: none; }
+.web-rating { display: block; font-size: .75rem; white-space: nowrap; }
+.grid .web-rating-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; font-size: .9rem; }
 @media (max-width: 700px) {
   .author-inline { display: block; font-size: .85rem; }
   .grid { grid-template-columns: 1fr; }

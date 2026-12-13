@@ -12,23 +12,23 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { COVERS_DIR, db, getBook, normalize, type Book } from "./db.js";
 
-const OPENLIBRARY = process.env.OPENLIBRARY_URL ?? "https://openlibrary.org";
+export const OPENLIBRARY = process.env.OPENLIBRARY_URL ?? "https://openlibrary.org";
 const OPENLIBRARY_COVERS = process.env.OPENLIBRARY_COVERS_URL ?? "https://covers.openlibrary.org";
-const GOOGLE_BOOKS = process.env.GOOGLE_BOOKS_URL ?? "https://www.googleapis.com/books/v1";
-const GOOGLE_KEY = process.env.GOOGLE_BOOKS_API_KEY;
+export const GOOGLE_BOOKS = process.env.GOOGLE_BOOKS_URL ?? "https://www.googleapis.com/books/v1";
+export const GOOGLE_KEY = process.env.GOOGLE_BOOKS_API_KEY;
 /** Open Library demande d'identifier l'application qui interroge son API. */
 const USER_AGENT = "RecyBook/2.0 (gestion de bibliotheque personnelle)";
 const TIMEOUT_MS = 10_000;
 /** Pause entre deux livres, pour rester raisonnable avec les API publiques. */
-const DELAY_MS = Number(process.env.COVERS_DELAY_MS ?? 400);
+export const DELAY_MS = Number(process.env.COVERS_DELAY_MS ?? 400);
 
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif",
 };
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function getJson<T>(url: string): Promise<T | null> {
+export async function getJson<T>(url: string): Promise<T | null> {
   try {
     const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     return res.ok ? ((await res.json()) as T) : null;
@@ -38,7 +38,7 @@ async function getJson<T>(url: string): Promise<T | null> {
 }
 
 /** Les titres correspondent si la plupart des mots significatifs du titre cherché sont présents. */
-function titleMatches(wanted: string, found: string | undefined): boolean {
+export function titleMatches(wanted: string, found: string | undefined): boolean {
   if (!found) return false;
   const words = normalize(wanted).split(" ").filter((w) => w.length > 2);
   const have = new Set(normalize(found).split(" "));
@@ -47,12 +47,12 @@ function titleMatches(wanted: string, found: string | undefined): boolean {
 }
 
 /** Titre sans précision d'édition : « Pérou, Bolivie 2007-2008 » -> « Pérou, Bolivie ». */
-function searchableTitle(title: string): string {
+export function searchableTitle(title: string): string {
   return title.replace(/\(.*?\)/g, "").replace(/\b(19|20)\d{2}(-(19|20)?\d{2})?\b/g, "").replace(/\s+/g, " ").trim();
 }
 
 /** Auteur utilisable pour la recherche (une collection comme « Le Guide du Routard » n'en est pas un). */
-function searchableAuthor(author: string | null): string | null {
+export function searchableAuthor(author: string | null): string | null {
   return author && !/guide/i.test(author) ? author : null;
 }
 

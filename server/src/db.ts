@@ -14,6 +14,7 @@ export const BOOK_FIELDS = [
   "title", "author", "publisher", "year", "isbn", "genre", "language",
   "shelf", "position", "status", "is_read", "rating", "notes", "confidence", "source_frame",
   "cover_url", "cover_status",
+  "web_rating", "web_rating_count", "web_rating_source", "web_rating_status",
 ] as const;
 export type BookField = (typeof BOOK_FIELDS)[number];
 
@@ -39,6 +40,14 @@ export interface Book {
   cover_url: string | null;
   /** null = pas encore cherchée, "found" = trouvée, "absent" = aucune couverture trouvée. */
   cover_status: "found" | "absent" | null;
+  /** Note moyenne des lecteurs trouvée sur le web (0 à 5). */
+  web_rating: number | null;
+  /** Nombre de votes derrière cette moyenne. */
+  web_rating_count: number | null;
+  /** Site d'où vient la note (« Open Library », « Google Books »). */
+  web_rating_source: string | null;
+  /** null = pas encore cherchée, "found" = trouvée, "absent" = aucune note trouvée. */
+  web_rating_status: "found" | "absent" | null;
   import_id: number | null;
   created_at: string;
   updated_at: string;
@@ -66,6 +75,10 @@ CREATE TABLE IF NOT EXISTS books (
     source_frame TEXT,
     cover_url    TEXT,
     cover_status TEXT,
+    web_rating        REAL,
+    web_rating_count  INTEGER,
+    web_rating_source TEXT,
+    web_rating_status TEXT,
     import_id    INTEGER,          -- inutilisé, conservé pour les bases existantes
     norm_key     TEXT,
     created_at   TEXT NOT NULL DEFAULT (datetime('now')),
@@ -93,6 +106,12 @@ function migrate(conn: DatabaseSync): void {
   for (const col of ["cover_url", "cover_status"]) {
     if (!cols.has(col)) conn.exec(`ALTER TABLE books ADD COLUMN ${col} TEXT`);
   }
+  const added: Record<string, string> = {
+    web_rating: "REAL", web_rating_count: "INTEGER", web_rating_source: "TEXT", web_rating_status: "TEXT",
+  };
+  for (const [col, type] of Object.entries(added)) {
+    if (!cols.has(col)) conn.exec(`ALTER TABLE books ADD COLUMN ${col} ${type}`);
+  }
   if (!cols.has("rating")) {
     conn.exec("ALTER TABLE books ADD COLUMN rating INTEGER CHECK (rating BETWEEN 1 AND 5)");
   }
@@ -113,7 +132,7 @@ export const normKey = (title?: string | null, author?: string | null) =>
   `${normalize(title)}|${normalize(author)}`;
 
 /** « albert camus » == « a camus » : on compare les mots significatifs (noms). */
-function sameName(a: string, b: string): boolean {
+export function sameName(a: string, b: string): boolean {
   if (a === b || a.includes(b) || b.includes(a)) return true;
   const ta = new Set(a.split(" ").filter((t) => t.length > 2));
   return b.split(" ").some((t) => t.length > 2 && ta.has(t));

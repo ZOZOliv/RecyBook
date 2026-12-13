@@ -6,6 +6,7 @@ import {
   BOOK_FIELDS, db, FRAMES_DIR, getBook, insertBook, ROOT, toBook, updateBook, type BookInput,
 } from "./db.js";
 import { booksWithoutCoverSearch, clearCachedCover, coverFile, queueCoverSearch, searchCover } from "./covers.js";
+import { WEB_RATING_RESET, booksWithoutWebRatingSearch, queueWebRatingSearch, searchWebRating } from "./webRatings.js";
 
 const app = express();
 app.use(express.json());
@@ -23,7 +24,7 @@ function parseBook(body: unknown, partial: boolean): Partial<BookInput> {
   const src = body as Record<string, unknown>;
   const out: Record<string, unknown> = {};
   for (const f of BOOK_FIELDS) {
-    if (!(f in src) || f === "confidence" || f === "source_frame" || f === "cover_status") continue;
+    if (!(f in src) || f === "confidence" || f === "source_frame" || f === "cover_status" || f.startsWith("web_rating")) continue;
     const v = src[f];
     if (v === null || v === "") { out[f] = null; continue; }
     if (f === "year" || f === "position") {
@@ -67,6 +68,7 @@ api.get("/books", (req, res) => {
     author: "author COLLATE NOCASE, title COLLATE NOCASE",
     recent: "id DESC",
     rating: "rating IS NULL, rating DESC, title COLLATE NOCASE",
+    web_rating: "web_rating IS NULL, web_rating DESC, web_rating_count DESC, title COLLATE NOCASE",
   };
   const order = orders[String(req.query.sort ?? "position")] ?? "id";
   const where: string[] = [];
@@ -101,6 +103,7 @@ api.post("/books", (req, res) => {
   const data = parseBook(req.body, false) as BookInput;
   const id = insertBook({ status: "valide", ...data, cover_status: data.cover_url ? "found" : null });
   if (!data.cover_url) queueCoverSearch(id);
+  queueWebRatingSearch(id);
   res.status(201).json(getBook(id));
 });
 
@@ -113,19 +116,22 @@ api.patch("/books/:id", (req, res) => {
   if (!current) throw new HttpError(404, "Livre introuvable");
   const changes = parseBook(req.body, true);
   let research = false;
+  const identityChanged = IDENTITY_FIELDS.some((f) => f in changes && (changes[f] ?? null) !== current[f]);
+  if (identityChanged) Object.assign(changes, WEB_RATING_RESET);
   if ("cover_url" in changes) {
     // URL saisie (ou effacée) par l'utilisateur
     if (changes.cover_url !== current.cover_url) {
       clearCachedCover(id);
       changes.cover_status = changes.cover_url ? "found" : "absent";
     }
-  } else if (IDENTITY_FIELDS.some((f) => f in changes && (changes[f] ?? null) !== current[f])) {
+  } else if (identityChanged) {
     clearCachedCover(id);
     Object.assign(changes, { cover_url: null, cover_status: null });
     research = true;
   }
   const book = updateBook(id, changes);
   if (research) queueCoverSearch(id);
+  if (identityChanged) queueWebRatingSearch(id);
   res.json(book);
 });
 
@@ -142,6 +148,13 @@ api.get("/books/:id/cover", async (req, res) => {
   const file = book && (await coverFile(book));
   if (!file) throw new HttpError(404, "Pas de couverture");
   res.sendFile(file, { maxAge: "7d" });
+});
+
+// Relance la recherche de la note des lecteurs et attend le résultat
+api.post("/books/:id/web-rating/search", async (req, res) => {
+  const book = await searchWebRating(idParam(req));
+  if (!book) throw new HttpError(404, "Livre introuvable");
+  res.json(book);
 });
 
 // Relance la recherche de couverture et attend le résultat
@@ -209,5 +222,10 @@ app.listen(port, () => {
   if (pending.length && process.env.RECYBOOK_COVERS !== "off") {
     console.log(`Recherche des couvertures de ${pending.length} livres en arrière-plan…`);
     queueCoverSearch(...pending);
+  }
+  const unrated = booksWithoutWebRatingSearch();
+  if (unrated.length && process.env.RECYBOOK_WEB_RATINGS !== "off") {
+    console.log(`Recherche des notes des lecteurs de ${unrated.length} livres en arrière-plan…`);
+    queueWebRatingSearch(...unrated);
   }
 });
