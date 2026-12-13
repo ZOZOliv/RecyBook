@@ -22,8 +22,7 @@ export const MANUAL_SOURCE = "Saisi à la main";
 export interface Summary {
   text: string;
   source: string;
-  /** "fr", "en" ou null si la langue n'a pas pu être reconnue. */
-  lang: "fr" | "en" | null;
+  lang: "fr" | "en";
 }
 
 const MIN_LENGTH = 60;
@@ -66,7 +65,10 @@ function candidate(raw: unknown, source: string): Summary | null {
   const value = typeof raw === "string" ? raw : (raw as { value?: unknown } | null)?.value;
   if (typeof value !== "string") return null;
   const text = cleanDescription(value);
-  return text.length >= MIN_LENGTH ? { text, source, lang: guessLanguage(text) } : null;
+  if (text.length < MIN_LENGTH) return null;
+  // Ni français ni anglais (ex. résumé néerlandais d'une traduction) : inutile
+  const lang = guessLanguage(text);
+  return lang ? { text, source, lang } : null;
 }
 
 interface GoogleVolume { volumeInfo?: { title?: string; authors?: string[]; description?: string } }
@@ -109,7 +111,7 @@ async function fromOpenLibrary(book: Book): Promise<Summary[]> {
 
 /** Choisit le meilleur résumé : en français d'abord, puis le plus complet. */
 export function pickSummary(candidates: Summary[]): Summary | null {
-  const rank = (s: Summary) => (s.lang === "fr" ? 2 : s.lang === null ? 1 : 0);
+  const rank = (s: Summary) => (s.lang === "fr" ? 1 : 0);
   return [...candidates].sort((a, b) => rank(b) - rank(a) || b.text.length - a.text.length)[0] ?? null;
 }
 
