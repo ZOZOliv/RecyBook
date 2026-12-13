@@ -115,7 +115,8 @@ L'API Google Books limite le nombre de requêtes anonymes ; avec beaucoup de liv
 
 ## Fonctionnalités
 
-- Recherche (titre, auteur, ISBN, notes), filtres par statut / étagère / genre, tri
+- Recherche (titre, auteur, ISBN, notes), filtres par statut / étagère / genre / note, tri
+- Note sur 5 étoiles, dans la liste ou la fiche (recliquer la note actuelle l'efface)
 - Ajout, modification, suppression ; couverture officielle de chaque livre
 - Case « Lu », validation livre par livre ou en une fois
 - Export CSV (compatible Excel)
@@ -126,6 +127,7 @@ L'API Google Books limite le nombre de requêtes anonymes ; avec beaucoup de liv
 client/                 application Angular
   src/app/library/      bibliothèque (liste, filtres, statistiques)
   src/app/book-dialog/  fiche livre
+  src/app/star-rating/  note sur 5 étoiles
   src/app/api.service.ts
 server/                 serveur Express
   src/index.ts          API REST + service de l'application compilée
@@ -141,7 +143,7 @@ data/                   base SQLite, couvertures en cache, images extraites (non
 
 | Méthode | Route | Rôle |
 |---|---|---|
-| GET | `/api/books?q=&status=&shelf=&genre=&sort=` | liste filtrée (`sort` : position, title, author, recent) |
+| GET | `/api/books?q=&status=&shelf=&genre=&min_rating=&sort=` | liste filtrée (`min_rating` : 1 à 5 = au moins N étoiles, 0 = pas noté ; `sort` : position, title, author, rating, recent) |
 | GET / PATCH / DELETE | `/api/books/:id` | lire, modifier, supprimer un livre |
 | POST | `/api/books` | ajouter un livre |
 | POST | `/api/books/validate-all` | valider tous les livres « à vérifier » |

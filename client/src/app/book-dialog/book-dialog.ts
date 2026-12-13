@@ -2,16 +2,17 @@ import { Component, ElementRef, afterNextRender, inject, input, output, signal, 
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../api.service';
 import { Book, BookDraft, coverSrc } from '../models';
+import { StarRating } from '../star-rating/star-rating';
 
 const EMPTY: BookDraft = {
   title: '', author: null, publisher: null, year: null, isbn: null, genre: null, language: null,
-  shelf: null, position: null, status: 'valide', is_read: false, notes: null, cover_url: null,
+  shelf: null, position: null, status: 'valide', is_read: false, rating: null, notes: null, cover_url: null,
 };
 
 /** Fiche d'un livre (ajout / modification / suppression) dans une boîte de dialogue native. */
 @Component({
   selector: 'app-book-dialog',
-  imports: [FormsModule],
+  imports: [FormsModule, StarRating],
   templateUrl: './book-dialog.html',
 })
 export class BookDialog {

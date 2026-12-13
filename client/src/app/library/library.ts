@@ -2,11 +2,12 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../api.service';
 import { BookDialog } from '../book-dialog/book-dialog';
+import { StarRating } from '../star-rating/star-rating';
 import { Book, BookFilters, STATUS_LABELS, Stats, coverSrc } from '../models';
 
 @Component({
   selector: 'app-library',
-  imports: [FormsModule, BookDialog],
+  imports: [FormsModule, BookDialog, StarRating],
   templateUrl: './library.html',
 })
 export class Library {
@@ -22,7 +23,7 @@ export class Library {
   /** Livre ouvert dans la fiche : un livre existant, 'new' pour un ajout, ou null. */
   protected readonly editing = signal<Book | 'new' | null>(null);
 
-  protected readonly filters = signal<BookFilters>({ q: '', status: '', shelf: '', genre: '', sort: 'position' });
+  protected readonly filters = signal<BookFilters>({ q: '', status: '', shelf: '', genre: '', min_rating: '', sort: 'position' });
   /** Recherche tapée, appliquée aux filtres après une courte pause. */
   protected readonly search = signal('');
 
@@ -33,6 +34,7 @@ export class Library {
           { label: 'Livres', value: s.total },
           { label: 'À vérifier', value: s.a_verifier },
           { label: 'Lus', value: s.lus },
+          { label: 'Notés', value: s.notes },
           { label: 'Auteurs', value: s.auteurs },
         ]
       : [];
@@ -93,6 +95,16 @@ export class Library {
     const updated = await this.api.updateBook(book.id, { is_read: isRead });
     this.books.update((list) => list.map((b) => (b.id === book.id ? updated : b)));
     this.loadStats();
+  }
+
+  protected async rate(book: Book, rating: number | null): Promise<void> {
+    try {
+      const updated = await this.api.updateBook(book.id, { rating });
+      this.books.update((list) => list.map((b) => (b.id === book.id ? updated : b)));
+      this.loadStats();
+    } catch (err) {
+      this.error.set((err as Error).message);
+    }
   }
 
   protected async validate(book: Book): Promise<void> {

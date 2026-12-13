@@ -13,6 +13,8 @@ export interface Book {
   position: number | null;
   status: BookStatus;
   is_read: boolean;
+  /** Note de 1 à 5 étoiles, null = pas noté. */
+  rating: number | null;
   notes: string | null;
   confidence: number | null;
   source_frame: string | null;
@@ -31,6 +33,7 @@ export interface Stats {
   a_verifier: number;
   lus: number;
   auteurs: number;
+  notes: number;
   shelves: string[];
   genres: string[];
 }
@@ -40,7 +43,9 @@ export interface BookFilters {
   status: string;
   shelf: string;
   genre: string;
-  sort: 'position' | 'title' | 'author' | 'recent';
+  /** '' = toutes, '0' = pas notés, '1'..'5' = au moins N étoiles. */
+  min_rating: string;
+  sort: 'position' | 'title' | 'author' | 'recent' | 'rating';
 }
 
 /** Adresse de la couverture servie par RecyBook ; le paramètre force le rechargement après modification. */

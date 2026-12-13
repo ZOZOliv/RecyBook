@@ -32,6 +32,7 @@
         </select>
       </label>
       <label class="check"><input name="is_read" type="checkbox" [(ngModel)]="draft.is_read"> Lu</label>
+      <div class="field">Note <app-star-rating [(rating)]="draft.rating" /></div>
       <label class="wide">URL de la couverture (laisser vide pour la recherche automatique)
         <input name="cover_url" type="url" placeholder="https://…" [(ngModel)]="draft.cover_url">
       </label>

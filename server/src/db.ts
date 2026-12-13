@@ -12,7 +12,7 @@ export const COVERS_DIR = path.join(DATA_DIR, "covers");
 
 export const BOOK_FIELDS = [
   "title", "author", "publisher", "year", "isbn", "genre", "language",
-  "shelf", "position", "status", "is_read", "notes", "confidence", "source_frame",
+  "shelf", "position", "status", "is_read", "rating", "notes", "confidence", "source_frame",
   "cover_url", "cover_status",
 ] as const;
 export type BookField = (typeof BOOK_FIELDS)[number];
@@ -30,6 +30,8 @@ export interface Book {
   position: number | null;
   status: "a_verifier" | "valide";
   is_read: boolean;
+  /** Note de 1 à 5 étoiles, null = pas encore noté. */
+  rating: number | null;
   notes: string | null;
   confidence: number | null;
   source_frame: string | null;
@@ -58,6 +60,7 @@ CREATE TABLE IF NOT EXISTS books (
     position     INTEGER,
     status       TEXT NOT NULL DEFAULT 'a_verifier',
     is_read      INTEGER NOT NULL DEFAULT 0,
+    rating       INTEGER CHECK (rating BETWEEN 1 AND 5),
     notes        TEXT,
     confidence   REAL,
     source_frame TEXT,
@@ -89,6 +92,9 @@ function migrate(conn: DatabaseSync): void {
   const cols = new Set((conn.prepare("PRAGMA table_info(books)").all() as { name: string }[]).map((c) => c.name));
   for (const col of ["cover_url", "cover_status"]) {
     if (!cols.has(col)) conn.exec(`ALTER TABLE books ADD COLUMN ${col} TEXT`);
+  }
+  if (!cols.has("rating")) {
+    conn.exec("ALTER TABLE books ADD COLUMN rating INTEGER CHECK (rating BETWEEN 1 AND 5)");
   }
 }
 

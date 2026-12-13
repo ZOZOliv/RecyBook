@@ -24,10 +24,20 @@
       <option [value]="genre">{{ genre }}</option>
     }
   </select>
+  <select aria-label="Note" [ngModel]="filters().min_rating" (ngModelChange)="setFilter('min_rating', $event)">
+    <option value="">Toutes les notes</option>
+    <option value="5">★★★★★</option>
+    <option value="4">★★★★ et plus</option>
+    <option value="3">★★★ et plus</option>
+    <option value="2">★★ et plus</option>
+    <option value="1">★ et plus</option>
+    <option value="0">Pas encore notés</option>
+  </select>
   <select aria-label="Tri" [ngModel]="filters().sort" (ngModelChange)="setFilter('sort', $event)">
     <option value="position">Ordre dans le meuble</option>
     <option value="title">Titre</option>
     <option value="author">Auteur</option>
+    <option value="rating">Mieux notés</option>
     <option value="recent">Ajout récent</option>
   </select>
   <button class="primary" (click)="editing.set('new')">+ Ajouter</button>
@@ -42,7 +52,7 @@
 <div class="table-wrap">
 <table>
   <thead>
-    <tr><th></th><th>Titre</th><th>Auteur</th><th>Genre</th><th>Étagère</th><th>Statut</th><th>Lu</th><th></th></tr>
+    <tr><th></th><th>Titre</th><th>Auteur</th><th>Genre</th><th>Étagère</th><th>Statut</th><th>Lu</th><th>Note</th><th></th></tr>
   </thead>
   <tbody>
     @for (book of books(); track book.id) {
@@ -58,6 +68,7 @@
         <td>
           <strong>{{ book.title }}</strong>
           @if (book.year) { <span class="muted"> ({{ book.year }})</span> }
+          @if (book.author) { <span class="author-inline muted">{{ book.author }}</span> }
         </td>
         <td>{{ book.author }}</td>
         <td>{{ book.genre }}</td>
@@ -65,6 +76,9 @@
         <td><span class="badge" [class]="book.status">{{ statusLabels[book.status] }}</span></td>
         <td (click)="$event.stopPropagation()">
           <input type="checkbox" aria-label="Lu" [checked]="book.is_read" (change)="toggleRead(book, $event)">
+        </td>
+        <td (click)="$event.stopPropagation()">
+          <app-star-rating [rating]="book.rating" (ratingChange)="rate(book, $event)" />
         </td>
         <td (click)="$event.stopPropagation()">
           @if (book.status === 'a_verifier') {

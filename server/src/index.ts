@@ -30,6 +30,10 @@ function parseBook(body: unknown, partial: boolean): Partial<BookInput> {
       const n = Number(v);
       if (!Number.isInteger(n)) throw new HttpError(400, `${f} doit être un entier`);
       out[f] = n;
+    } else if (f === "rating") {
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 1 || n > 5) throw new HttpError(400, "La note doit être un entier de 1 à 5");
+      out[f] = n;
     } else if (f === "is_read") {
       out[f] = Boolean(v);
     } else if (f === "cover_url") {
@@ -62,6 +66,7 @@ api.get("/books", (req, res) => {
     title: "title COLLATE NOCASE",
     author: "author COLLATE NOCASE, title COLLATE NOCASE",
     recent: "id DESC",
+    rating: "rating IS NULL, rating DESC, title COLLATE NOCASE",
   };
   const order = orders[String(req.query.sort ?? "position")] ?? "id";
   const where: string[] = [];
@@ -73,6 +78,14 @@ api.get("/books", (req, res) => {
   for (const col of ["status", "shelf", "genre"] as const) {
     const v = req.query[col];
     if (v) { where.push(`${col} = ?`); params.push(String(v)); }
+  }
+  // min_rating=1..5 : livres notés au moins autant ; min_rating=0 : livres pas encore notés
+  const minRating = req.query.min_rating;
+  if (minRating !== undefined && minRating !== "") {
+    const n = Number(minRating);
+    if (!Number.isInteger(n) || n < 0 || n > 5) throw new HttpError(400, "min_rating doit être un entier de 0 à 5");
+    if (n === 0) where.push("rating IS NULL");
+    else { where.push("rating >= ?"); params.push(String(n)); }
   }
   const sql = `SELECT * FROM books${where.length ? " WHERE " + where.join(" AND ") : ""} ORDER BY ${order}`;
   res.json((db().prepare(sql).all(...params) as Record<string, unknown>[]).map(toBook));
@@ -150,6 +163,7 @@ api.get("/stats", (_req, res) => {
     total: one("SELECT COUNT(*) AS n FROM books"),
     a_verifier: one("SELECT COUNT(*) AS n FROM books WHERE status = 'a_verifier'"),
     lus: one("SELECT COUNT(*) AS n FROM books WHERE is_read = 1"),
+    notes: one("SELECT COUNT(*) AS n FROM books WHERE rating IS NOT NULL"),
     auteurs: one("SELECT COUNT(DISTINCT author) AS n FROM books WHERE author IS NOT NULL"),
     shelves: list("SELECT DISTINCT shelf AS v FROM books WHERE shelf IS NOT NULL ORDER BY shelf"),
     genres: list("SELECT DISTINCT genre AS v FROM books WHERE genre IS NOT NULL ORDER BY genre"),
