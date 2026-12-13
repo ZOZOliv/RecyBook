@@ -61,6 +61,10 @@ div.cover-large.no-cover { opacity: 1; display: flex; align-items: center; justi
 .author-inline { display: none; }
 .web-rating { display: block; font-size: .75rem; white-space: nowrap; }
 .grid .web-rating-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; font-size: .9rem; }
+.grid .summary-box { margin-bottom: 12px; font-size: .9rem; }
+.summary-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.summary-box textarea { width: 100%; box-sizing: border-box; font: inherit; line-height: 1.45; }
+.summary-snippet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .8rem; color: var(--muted); max-width: 46ch; }
 @media (max-width: 700px) {
   .author-inline { display: block; font-size: .85rem; }
   .grid { grid-template-columns: 1fr; }

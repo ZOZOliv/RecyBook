@@ -11,7 +11,8 @@
     "import-video": "tsx src/videoImport.ts",
     "covers": "tsx src/covers.ts",
     "typecheck": "tsc --noEmit",
-    "web-ratings": "tsx src/webRatings.ts"
+    "web-ratings": "tsx src/webRatings.ts",
+    "summaries": "tsx src/summaries.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.5.0",

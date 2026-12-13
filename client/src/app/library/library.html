@@ -70,6 +70,7 @@
           <strong>{{ book.title }}</strong>
           @if (book.year) { <span class="muted"> ({{ book.year }})</span> }
           @if (book.author) { <span class="author-inline muted">{{ book.author }}</span> }
+          @if (book.summary) { <span class="summary-snippet" [title]="book.summary">{{ book.summary }}</span> }
         </td>
         <td>{{ book.author }}</td>
         <td>{{ book.genre }}</td>

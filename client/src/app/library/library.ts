@@ -68,7 +68,7 @@ export class Library {
       this.error.set(null);
       // Les couvertures et notes web sont cherchées en arrière-plan par le serveur : on rafraîchit tant qu'il en reste.
       clearTimeout(this.coverPoll);
-      if (books.some((b) => b.cover_status === null || b.web_rating_status === null)) {
+      if (books.some((b) => b.cover_status === null || b.web_rating_status === null || b.summary_status === null)) {
         this.coverPoll = setTimeout(() => this.loadBooks(this.filters()), 3000);
       }
     } catch (err) {

@@ -49,6 +49,25 @@
           </button>
         </div>
       }
+      <div class="wide summary-box">
+        <div class="summary-head">
+          <span>Résumé
+            @if (current(); as b) {
+              @if (b.summary_status === null) {
+                <span class="muted">— recherche en cours…</span>
+              } @else if (b.summary && b.summary_source) {
+                <span class="muted">— {{ b.summary_source }}{{ b.summary_lang === 'en' ? ' (en anglais)' : '' }}</span>
+              }
+            }
+          </span>
+          @if (current()) {
+            <button type="button" (click)="searchSummary()" [disabled]="searchingSummary()">
+              {{ searchingSummary() ? 'Recherche…' : 'Rechercher le résumé' }}
+            </button>
+          }
+        </div>
+        <textarea name="summary" rows="6" aria-label="Résumé" placeholder="Aucun résumé" [(ngModel)]="draft.summary"></textarea>
+      </div>
       <label class="wide">URL de la couverture (laisser vide pour la recherche automatique)
         <input name="cover_url" type="url" placeholder="https://…" [(ngModel)]="draft.cover_url">
       </label>

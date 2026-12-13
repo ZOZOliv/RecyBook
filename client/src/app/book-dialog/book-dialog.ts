@@ -6,7 +6,7 @@ import { StarRating } from '../star-rating/star-rating';
 
 const EMPTY: BookDraft = {
   title: '', author: null, publisher: null, year: null, isbn: null, genre: null, language: null,
-  shelf: null, position: null, status: 'valide', is_read: false, rating: null, notes: null, cover_url: null,
+  shelf: null, position: null, status: 'valide', is_read: false, rating: null, notes: null, cover_url: null, summary: null,
 };
 
 /** Fiche d'un livre (ajout / modification / suppression) dans une boîte de dialogue native. */
@@ -29,6 +29,7 @@ export class BookDialog {
   protected readonly coverSrc = coverSrc;
   protected readonly webRatingLabel = webRatingLabel;
   protected readonly searchingRating = signal(false);
+  protected readonly searchingSummary = signal(false);
   /** Livre affiché, mis à jour après une recherche de couverture. */
   protected readonly current = signal<Book | null>(null);
   protected readonly searching = signal(false);
@@ -43,7 +44,8 @@ export class BookDialog {
         this.current.set(book);
         const {
           id: _id, confidence: _c, source_frame: _s, cover_status: _cs, updated_at: _u,
-          web_rating: _w, web_rating_count: _wc, web_rating_source: _ws, web_rating_status: _wst, ...fields
+          web_rating: _w, web_rating_count: _wc, web_rating_source: _ws, web_rating_status: _wst,
+          summary_source: _ss, summary_lang: _sl, summary_status: _sst, ...fields
         } = book;
         this.draft = { ...EMPTY, ...fields };
       }
@@ -107,6 +109,26 @@ export class BookDialog {
       this.error.set((err as Error).message);
     } finally {
       this.searchingRating.set(false);
+    }
+  }
+
+  protected async searchSummary(): Promise<void> {
+    const book = this.book();
+    if (!book) return;
+    if (this.draft.summary && this.current()?.summary_source === 'Saisi à la main'
+        && !confirm('Remplacer le résumé saisi à la main par celui trouvé sur le web ?')) return;
+    this.searchingSummary.set(true);
+    this.error.set(null);
+    try {
+      const updated = await this.api.searchSummary(book.id);
+      this.current.set(updated);
+      this.draft.summary = updated.summary;
+      this.changed = true;
+      if (updated.summary_status !== 'found') this.error.set('Aucun résumé trouvé pour ce livre.');
+    } catch (err) {
+      this.error.set((err as Error).message);
+    } finally {
+      this.searchingSummary.set(false);
     }
   }
 

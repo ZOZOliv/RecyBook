@@ -15,6 +15,7 @@ export const BOOK_FIELDS = [
   "shelf", "position", "status", "is_read", "rating", "notes", "confidence", "source_frame",
   "cover_url", "cover_status",
   "web_rating", "web_rating_count", "web_rating_source", "web_rating_status",
+  "summary", "summary_source", "summary_lang", "summary_status",
 ] as const;
 export type BookField = (typeof BOOK_FIELDS)[number];
 
@@ -48,6 +49,14 @@ export interface Book {
   web_rating_source: string | null;
   /** null = pas encore cherchée, "found" = trouvée, "absent" = aucune note trouvée. */
   web_rating_status: "found" | "absent" | null;
+  /** Résumé du livre (trouvé sur le web ou saisi à la main). */
+  summary: string | null;
+  /** « Google Books », « Open Library » ou « Saisi à la main ». */
+  summary_source: string | null;
+  /** Langue du résumé : "fr", "en" ou null si inconnue. */
+  summary_lang: "fr" | "en" | null;
+  /** null = pas encore cherché, "found" = présent, "absent" = aucun résumé trouvé. */
+  summary_status: "found" | "absent" | null;
   import_id: number | null;
   created_at: string;
   updated_at: string;
@@ -79,6 +88,10 @@ CREATE TABLE IF NOT EXISTS books (
     web_rating_count  INTEGER,
     web_rating_source TEXT,
     web_rating_status TEXT,
+    summary        TEXT,
+    summary_source TEXT,
+    summary_lang   TEXT,
+    summary_status TEXT,
     import_id    INTEGER,          -- inutilisé, conservé pour les bases existantes
     norm_key     TEXT,
     created_at   TEXT NOT NULL DEFAULT (datetime('now')),
@@ -108,6 +121,7 @@ function migrate(conn: DatabaseSync): void {
   }
   const added: Record<string, string> = {
     web_rating: "REAL", web_rating_count: "INTEGER", web_rating_source: "TEXT", web_rating_status: "TEXT",
+    summary: "TEXT", summary_source: "TEXT", summary_lang: "TEXT", summary_status: "TEXT",
   };
   for (const [col, type] of Object.entries(added)) {
     if (!cols.has(col)) conn.exec(`ALTER TABLE books ADD COLUMN ${col} ${type}`);

@@ -28,6 +28,13 @@ export interface Book {
   web_rating_source: string | null;
   /** null = recherche en attente, found = trouvée, absent = introuvable. */
   web_rating_status: 'found' | 'absent' | null;
+  /** Résumé (trouvé sur le web ou saisi à la main). */
+  summary: string | null;
+  /** « Google Books », « Open Library » ou « Saisi à la main ». */
+  summary_source: string | null;
+  summary_lang: 'fr' | 'en' | null;
+  /** null = recherche en attente, found = présent, absent = introuvable. */
+  summary_status: 'found' | 'absent' | null;
   updated_at: string;
 }
 
@@ -36,6 +43,7 @@ export type BookDraft = Omit<
   Book,
   | 'id' | 'confidence' | 'source_frame' | 'cover_status' | 'updated_at'
   | 'web_rating' | 'web_rating_count' | 'web_rating_source' | 'web_rating_status'
+  | 'summary_source' | 'summary_lang' | 'summary_status'
 >;
 
 export interface Stats {

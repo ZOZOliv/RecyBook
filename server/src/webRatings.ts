@@ -21,7 +21,7 @@ export interface WebRating {
 }
 
 /** Même livre : les titres se recouvrent dans les deux sens, et l'auteur correspond s'il est connu. */
-function sameBook(book: Book, title: string | undefined, authors: string[] | undefined): boolean {
+export function sameBook(book: Book, title: string | undefined, authors: string[] | undefined): boolean {
   const wanted = searchableTitle(book.title);
   if (!title || !titleMatches(wanted, title) || !titleMatches(title, wanted)) return false;
   const author = searchableAuthor(book.author);

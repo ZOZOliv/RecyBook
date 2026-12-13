@@ -63,6 +63,22 @@ npm run web-ratings -- --all    # recommence pour tous les livres
 
 `RECYBOOK_WEB_RATINGS=off` désactive la recherche automatique.
 
+## Résumés
+
+Au démarrage, le serveur cherche aussi en arrière-plan le résumé de chaque livre, sur **Google Books**
+(description de l'éditeur, en français quand elle existe) et **Open Library**. Un résumé en français est
+toujours préféré ; à défaut, un résumé en anglais est gardé et signalé « (en anglais) » dans la fiche.
+Le résumé se modifie dans la fiche du livre : un résumé saisi à la main n'est plus jamais remplacé
+automatiquement, sauf en cliquant « Rechercher le résumé ».
+
+```bash
+npm run summaries               # cherche les résumés jamais cherchés
+npm run summaries -- --all      # recommence pour tous les livres (sauf résumés saisis à la main)
+```
+
+`RECYBOOK_SUMMARIES=off` désactive la recherche automatique. Google Books limite le nombre de requêtes
+sans clé : définir `GOOGLE_BOOKS_API_KEY` donne nettement plus de résumés en français.
+
 ## Initialisation de la base
 
 L'import vidéo ne sert qu'à **remplir la base au départ** ; il n'est pas proposé dans l'interface web.
@@ -132,6 +148,7 @@ L'API Google Books limite le nombre de requêtes anonymes ; avec beaucoup de liv
 - Recherche (titre, auteur, ISBN, notes), filtres par statut / étagère / genre / note, tri
 - Note sur 5 étoiles, dans la liste ou la fiche (recliquer la note actuelle l'efface)
 - Note des lecteurs récupérée sur le web (Open Library, sinon Google Books), avec le nombre de votes
+- Résumé de chaque livre récupéré sur le web (Google Books, Open Library), modifiable dans la fiche
 - Ajout, modification, suppression ; couverture officielle de chaque livre
 - Case « Lu », validation livre par livre ou en une fois
 - Export CSV (compatible Excel)
@@ -150,6 +167,8 @@ server/                 serveur Express
   src/videoImport.ts    initialisation depuis une vidéo (ffmpeg + Claude), en ligne de commande
   src/seed.ts           initialisation avec les livres de seed/
   src/covers.ts         recherche et cache des couvertures (Open Library, Google Books)
+  src/webRatings.ts     notes des lecteurs (Open Library, Google Books)
+  src/summaries.ts      résumés (Google Books, Open Library)
 seed/                   livres identifiés dans la vidéo du meuble 1 + images
 data/                   base SQLite, couvertures en cache, images extraites (non versionné)
 ```
@@ -160,6 +179,7 @@ data/                   base SQLite, couvertures en cache, images extraites (non
 |---|---|---|
 | GET | `/api/books?q=&status=&shelf=&genre=&min_rating=&sort=` | liste filtrée (`min_rating` : 1 à 5 = au moins N étoiles, 0 = pas noté ; `sort` : position, title, author, rating, web_rating, recent) |
 | POST | `/api/books/:id/web-rating/search` | relance la recherche de la note des lecteurs |
+| POST | `/api/books/:id/summary/search` | recherche le résumé sur le web (remplace le résumé actuel) |
 | GET / PATCH / DELETE | `/api/books/:id` | lire, modifier, supprimer un livre |
 | POST | `/api/books` | ajouter un livre |
 | POST | `/api/books/validate-all` | valider tous les livres « à vérifier » |

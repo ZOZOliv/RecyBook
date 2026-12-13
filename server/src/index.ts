@@ -7,6 +7,9 @@ import {
 } from "./db.js";
 import { booksWithoutCoverSearch, clearCachedCover, coverFile, queueCoverSearch, searchCover } from "./covers.js";
 import { WEB_RATING_RESET, booksWithoutWebRatingSearch, queueWebRatingSearch, searchWebRating } from "./webRatings.js";
+import {
+  MANUAL_SOURCE, SUMMARY_RESET, booksWithoutSummarySearch, guessLanguage, queueSummarySearch, searchSummary,
+} from "./summaries.js";
 
 const app = express();
 app.use(express.json());
@@ -24,7 +27,7 @@ function parseBook(body: unknown, partial: boolean): Partial<BookInput> {
   const src = body as Record<string, unknown>;
   const out: Record<string, unknown> = {};
   for (const f of BOOK_FIELDS) {
-    if (!(f in src) || f === "confidence" || f === "source_frame" || f === "cover_status" || f.startsWith("web_rating")) continue;
+    if (!(f in src) || f === "confidence" || f === "source_frame" || f === "cover_status" || f.startsWith("web_rating") || (f.startsWith("summary_"))) continue;
     const v = src[f];
     if (v === null || v === "") { out[f] = null; continue; }
     if (f === "year" || f === "position") {
@@ -104,8 +107,17 @@ api.post("/books", (req, res) => {
   const id = insertBook({ status: "valide", ...data, cover_status: data.cover_url ? "found" : null });
   if (!data.cover_url) queueCoverSearch(id);
   queueWebRatingSearch(id);
+  if (data.summary) updateBook(id, manualSummary(data.summary));
+  else queueSummarySearch(id);
   res.status(201).json(getBook(id));
 });
+
+/** Résumé saisi (ou effacé) par l'utilisateur : il ne sera plus remplacé automatiquement. */
+function manualSummary(text: string | null | undefined): Partial<BookInput> {
+  return text
+    ? { summary: text, summary_source: MANUAL_SOURCE, summary_lang: guessLanguage(text), summary_status: "found" }
+    : { summary: null, summary_source: null, summary_lang: null, summary_status: "absent" };
+}
 
 /** Champs qui identifient le livre : s'ils changent, la couverture est recherchée à nouveau. */
 const IDENTITY_FIELDS = ["title", "author", "publisher", "isbn"] as const;
@@ -118,6 +130,13 @@ api.patch("/books/:id", (req, res) => {
   let research = false;
   const identityChanged = IDENTITY_FIELDS.some((f) => f in changes && (changes[f] ?? null) !== current[f]);
   if (identityChanged) Object.assign(changes, WEB_RATING_RESET);
+  let researchSummary = false;
+  if ("summary" in changes) {
+    if ((changes.summary ?? null) !== current.summary) Object.assign(changes, manualSummary(changes.summary));
+  } else if (identityChanged && current.summary_source !== MANUAL_SOURCE) {
+    Object.assign(changes, SUMMARY_RESET);
+    researchSummary = true;
+  }
   if ("cover_url" in changes) {
     // URL saisie (ou effacée) par l'utilisateur
     if (changes.cover_url !== current.cover_url) {
@@ -132,6 +151,7 @@ api.patch("/books/:id", (req, res) => {
   const book = updateBook(id, changes);
   if (research) queueCoverSearch(id);
   if (identityChanged) queueWebRatingSearch(id);
+  if (researchSummary) queueSummarySearch(id);
   res.json(book);
 });
 
@@ -153,6 +173,13 @@ api.get("/books/:id/cover", async (req, res) => {
 // Relance la recherche de la note des lecteurs et attend le résultat
 api.post("/books/:id/web-rating/search", async (req, res) => {
   const book = await searchWebRating(idParam(req));
+  if (!book) throw new HttpError(404, "Livre introuvable");
+  res.json(book);
+});
+
+// Recherche le résumé sur le web (remplace aussi un résumé saisi à la main) et attend le résultat
+api.post("/books/:id/summary/search", async (req, res) => {
+  const book = await searchSummary(idParam(req), { force: true });
   if (!book) throw new HttpError(404, "Livre introuvable");
   res.json(book);
 });
@@ -227,5 +254,10 @@ app.listen(port, () => {
   if (unrated.length && process.env.RECYBOOK_WEB_RATINGS !== "off") {
     console.log(`Recherche des notes des lecteurs de ${unrated.length} livres en arrière-plan…`);
     queueWebRatingSearch(...unrated);
+  }
+  const unsummarized = booksWithoutSummarySearch();
+  if (unsummarized.length && process.env.RECYBOOK_SUMMARIES !== "off") {
+    console.log(`Recherche des résumés de ${unsummarized.length} livres en arrière-plan…`);
+    queueSummarySearch(...unsummarized);
   }
 });
