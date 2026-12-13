@@ -37,6 +37,10 @@ export class ApiService {
     return this.call(this.http.post<Book>(`/api/books/${id}/cover/search`, {}));
   }
 
+  translateSummary(id: number): Promise<Book> {
+    return this.call(this.http.post<Book>(`/api/books/${id}/summary/translate`, {}));
+  }
+
   searchSummary(id: number): Promise<Book> {
     return this.call(this.http.post<Book>(`/api/books/${id}/summary/search`, {}));
   }

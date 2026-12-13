@@ -67,7 +67,14 @@ npm run web-ratings -- --all    # recommence pour tous les livres
 
 Au démarrage, le serveur cherche aussi en arrière-plan le résumé de chaque livre, sur **Google Books**
 (description de l'éditeur, en français quand elle existe) et **Open Library**. Un résumé en français est
-toujours préféré ; à défaut, un résumé en anglais est gardé et signalé « (en anglais) » dans la fiche.
+toujours préféré. Un résumé en anglais est traduit en français :
+
+- pour les livres du meuble 1, avec les traductions fournies dans `seed/resumes_traduits.json` (sans clé) ;
+- pour les autres, par Claude, si `ANTHROPIC_API_KEY` est définie (`RECYBOOK_TRANSLATE=off` pour s'en passer).
+  Sans clé, le résumé reste en anglais et la fiche l'indique.
+
+Les résumés anglais déjà enregistrés sont traduits au démarrage suivant. Un résumé saisi à la main en anglais
+n'est traduit que sur demande, avec le bouton « Traduire en français » de la fiche.
 Le résumé se modifie dans la fiche du livre : un résumé saisi à la main n'est plus jamais remplacé
 automatiquement, sauf en cliquant « Rechercher le résumé ».
 
@@ -169,6 +176,7 @@ server/                 serveur Express
   src/covers.ts         recherche et cache des couvertures (Open Library, Google Books)
   src/webRatings.ts     notes des lecteurs (Open Library, Google Books)
   src/summaries.ts      résumés (Google Books, Open Library)
+  src/translate.ts      traduction des résumés anglais (traductions fournies, sinon Claude)
 seed/                   livres identifiés dans la vidéo du meuble 1 + images
 data/                   base SQLite, couvertures en cache, images extraites (non versionné)
 ```
@@ -180,6 +188,7 @@ data/                   base SQLite, couvertures en cache, images extraites (non
 | GET | `/api/books?q=&status=&shelf=&genre=&min_rating=&sort=` | liste filtrée (`min_rating` : 1 à 5 = au moins N étoiles, 0 = pas noté ; `sort` : position, title, author, rating, web_rating, recent) |
 | POST | `/api/books/:id/web-rating/search` | relance la recherche de la note des lecteurs |
 | POST | `/api/books/:id/summary/search` | recherche le résumé sur le web (remplace le résumé actuel) |
+| POST | `/api/books/:id/summary/translate` | traduit en français le résumé anglais enregistré |
 | GET / PATCH / DELETE | `/api/books/:id` | lire, modifier, supprimer un livre |
 | POST | `/api/books` | ajouter un livre |
 | POST | `/api/books/validate-all` | valider tous les livres « à vérifier » |

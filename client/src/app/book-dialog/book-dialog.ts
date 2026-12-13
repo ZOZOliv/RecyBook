@@ -30,6 +30,7 @@ export class BookDialog {
   protected readonly webRatingLabel = webRatingLabel;
   protected readonly searchingRating = signal(false);
   protected readonly searchingSummary = signal(false);
+  protected readonly translating = signal(false);
   /** Livre affiché, mis à jour après une recherche de couverture. */
   protected readonly current = signal<Book | null>(null);
   protected readonly searching = signal(false);
@@ -129,6 +130,23 @@ export class BookDialog {
       this.error.set((err as Error).message);
     } finally {
       this.searchingSummary.set(false);
+    }
+  }
+
+  protected async translateSummary(): Promise<void> {
+    const book = this.book();
+    if (!book) return;
+    this.translating.set(true);
+    this.error.set(null);
+    try {
+      const updated = await this.api.translateSummary(book.id);
+      this.current.set(updated);
+      this.draft.summary = updated.summary;
+      this.changed = true;
+    } catch (err) {
+      this.error.set((err as Error).message);
+    } finally {
+      this.translating.set(false);
     }
   }
 

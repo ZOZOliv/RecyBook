@@ -3,6 +3,7 @@
  *
  * Sources : Google Books (description de l'éditeur, souvent en français) et Open Library
  * (description de l'œuvre, souvent en anglais). Un résumé en français est toujours préféré.
+ * Un résumé en anglais est traduit en français (voir translate.ts).
  * Un résumé saisi à la main n'est jamais remplacé.
  *
  *   npm run summaries            # cherche les résumés des livres jamais cherchés
@@ -15,6 +16,7 @@ import {
   DELAY_MS, GOOGLE_BOOKS, GOOGLE_KEY, OPENLIBRARY, getJson, searchableAuthor, searchableTitle, sleep,
 } from "./covers.js";
 import { sameBook } from "./webRatings.js";
+import { translateSummaryText } from "./translate.js";
 
 /** Valeur de summary_source pour un résumé saisi par l'utilisateur. */
 export const MANUAL_SOURCE = "Saisi à la main";
@@ -115,12 +117,35 @@ export function pickSummary(candidates: Summary[]): Summary | null {
   return [...candidates].sort((a, b) => rank(b) - rank(a) || b.text.length - a.text.length)[0] ?? null;
 }
 
-/** Cherche le résumé d'un livre (Google Books et Open Library). */
+/** Traduit en français un résumé anglais, si possible ; sinon le renvoie tel quel. */
+async function inFrench(book: Book, s: Summary | null): Promise<Summary | null> {
+  if (!s || s.lang !== "en") return s;
+  const text = await translateSummaryText(book.title, book.author, s.text);
+  return text ? { text, source: `${s.source} (traduit)`, lang: "fr" } : s;
+}
+
+/** Cherche le résumé d'un livre (Google Books et Open Library), traduit en français si besoin. */
 export async function findSummary(book: Book): Promise<Summary | null> {
   const google = await fromGoogleBooks(book);
   // Un résumé français de Google Books suffit : inutile d'interroger Open Library
   if (google.some((s) => s.lang === "fr")) return pickSummary(google);
-  return pickSummary([...google, ...(await fromOpenLibrary(book))]);
+  return inFrench(book, pickSummary([...google, ...(await fromOpenLibrary(book))]));
+}
+
+/**
+ * Traduit en français le résumé anglais déjà enregistré d'un livre.
+ * Un résumé saisi à la main n'est traduit que sur demande (manual = true).
+ */
+export async function translateSummary(id: number, { manual = false } = {}): Promise<Book | undefined> {
+  const book = getBook(id);
+  if (!book?.summary || book.summary_lang !== "en") return book;
+  const isManual = book.summary_source === MANUAL_SOURCE;
+  if (isManual && !manual) return book;
+  const text = await translateSummaryText(book.title, book.author, book.summary);
+  if (!text) return book;
+  const source = isManual ? MANUAL_SOURCE : `${book.summary_source} (traduit)`;
+  db().prepare("UPDATE books SET summary = ?, summary_source = ?, summary_lang = 'fr' WHERE id = ?").run(text, source, id);
+  return getBook(id);
 }
 
 /** Cherche et enregistre le résumé d'un livre, sauf s'il a été saisi à la main. Renvoie le livre à jour. */
@@ -157,6 +182,8 @@ async function drain(): Promise<void> {
       if (book && book.summary_status === null) {
         await searchSummary(id).catch((err) => console.error(`Résumé du livre ${id} :`, err));
         await sleep(DELAY_MS);
+      } else if (book?.summary_lang === "en" && book.summary_source !== MANUAL_SOURCE) {
+        await translateSummary(id).catch((err) => console.error(`Traduction du résumé du livre ${id} :`, err));
       }
     }
   } finally {
@@ -164,10 +191,12 @@ async function drain(): Promise<void> {
   }
 }
 
-/** Livres dont le résumé n'a jamais été cherché. */
+/** Livres dont le résumé n'a jamais été cherché, ou est resté en anglais (à traduire). */
 export function booksWithoutSummarySearch(): number[] {
-  return (db().prepare("SELECT id FROM books WHERE summary_status IS NULL ORDER BY id").all() as { id: number }[])
-    .map((r) => r.id);
+  return (db().prepare(
+    `SELECT id FROM books WHERE summary_status IS NULL
+        OR (summary_lang = 'en' AND summary_source IS NOT ?) ORDER BY id`,
+  ).all(MANUAL_SOURCE) as { id: number }[]).map((r) => r.id);
 }
 
 // ---------- Ligne de commande ----------
@@ -177,7 +206,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     : booksWithoutSummarySearch();
   const counts = { fr: 0, en: 0, autre: 0, absent: 0 };
   for (const [i, id] of ids.entries()) {
-    const book = await searchSummary(id);
+    const before = getBook(id);
+    const book = before?.summary_status === null || process.argv.includes("--all")
+      ? await searchSummary(id)
+      : await translateSummary(id);
     if (book?.summary_status !== "found") counts.absent++;
     else if (book.summary_lang === "fr") counts.fr++;
     else if (book.summary_lang === "en") counts.en++;

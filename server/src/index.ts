@@ -9,6 +9,7 @@ import { booksWithoutCoverSearch, clearCachedCover, coverFile, queueCoverSearch,
 import { WEB_RATING_RESET, booksWithoutWebRatingSearch, queueWebRatingSearch, searchWebRating } from "./webRatings.js";
 import {
   MANUAL_SOURCE, SUMMARY_RESET, booksWithoutSummarySearch, guessLanguage, queueSummarySearch, searchSummary,
+  translateSummary,
 } from "./summaries.js";
 
 const app = express();
@@ -181,6 +182,19 @@ api.post("/books/:id/web-rating/search", async (req, res) => {
 api.post("/books/:id/summary/search", async (req, res) => {
   const book = await searchSummary(idParam(req), { force: true });
   if (!book) throw new HttpError(404, "Livre introuvable");
+  res.json(book);
+});
+
+// Traduit en français le résumé anglais enregistré (y compris un résumé saisi à la main)
+api.post("/books/:id/summary/translate", async (req, res) => {
+  const id = idParam(req);
+  const before = getBook(id);
+  if (!before) throw new HttpError(404, "Livre introuvable");
+  if (before.summary_lang !== "en") throw new HttpError(400, "Ce résumé n'est pas en anglais");
+  const book = await translateSummary(id, { manual: true });
+  if (book?.summary_lang !== "fr") {
+    throw new HttpError(503, "Traduction impossible : définissez la clé API Anthropic (ANTHROPIC_API_KEY) sur le serveur.");
+  }
   res.json(book);
 });
 
