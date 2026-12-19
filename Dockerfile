@@ -4,7 +4,7 @@
 #   docker build -t recybook .
 #   docker run -d -p 8080:3000 -v recybook-data:/app/data --name recybook recybook
 #
-# Au premier démarrage, la base est initialisée avec les livres du meuble 1 (seed/).
+# Au premier démarrage, la base est initialisée avec les livres des meubles (seed/).
 
 # ---- 1. Compilation de l'application Angular ----
 FROM node:22-alpine AS client

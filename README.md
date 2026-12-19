@@ -13,7 +13,7 @@ Prérequis : Node.js 22.13 ou plus récent.
 
 ```bash
 npm install          # installe aussi server/ et client/
-npm run seed         # initialise la base avec les livres de la vidéo du meuble 1
+npm run seed         # initialise la base avec les livres des vidéos des meubles 1 à 3
 ```
 
 ### Développement
@@ -40,7 +40,7 @@ docker build -t recybook .
 docker run -d -p 8080:3000 -v recybook-data:/app/data --name recybook recybook
 ```
 
-Ouvrez <http://localhost:8080>. Au premier démarrage, la base est initialisée avec les livres du meuble 1 (`seed/`) ;
+Ouvrez <http://localhost:8080>. Au premier démarrage, la base est initialisée avec les livres des meubles 1 à 3 (`seed/`) ;
 le volume `recybook-data` conserve la base et vos modifications d'un conteneur à l'autre.
 L'image ne contient pas ffmpeg : pour initialiser la base depuis une autre vidéo, lancez
 `npm run import-video` hors de Docker, puis copiez le dossier `data/` dans le volume.
@@ -69,7 +69,7 @@ Au démarrage, le serveur cherche aussi en arrière-plan le résumé de chaque l
 (description de l'éditeur, en français quand elle existe) et **Open Library**. Un résumé en français est
 toujours préféré. Un résumé en anglais est traduit en français :
 
-- pour les livres du meuble 1, avec les traductions fournies dans `seed/resumes_traduits.json` (sans clé) ;
+- pour les livres des meubles déjà analysés, avec les traductions fournies dans `seed/resumes_traduits.json` (sans clé) ;
 - pour les autres, par Claude, si `ANTHROPIC_API_KEY` est définie (`RECYBOOK_TRANSLATE=off` pour s'en passer).
   Sans clé, le résumé reste en anglais et la fiche l'indique.
 
@@ -90,18 +90,24 @@ sans clé : définir `GOOGLE_BOOKS_API_KEY` donne nettement plus de résumés en
 
 L'import vidéo ne sert qu'à **remplir la base au départ** ; il n'est pas proposé dans l'interface web.
 
-### Avec la vidéo du meuble 1 (déjà analysée)
+### Avec les vidéos déjà analysées (meubles 1 à 3)
 
-Les livres reconnus dans la vidéo `Meuble 1.mp4` (222 fiches sur 6 étagères) sont fournis dans
-`seed/meuble1.json`, avec les images sources dans `seed/frames/` :
+Les livres reconnus dans les vidéos sont fournis dans `seed/meubleN.json`, avec les images sources dans
+`seed/frames/` :
+
+| Meuble | Vidéo | Fiches | Étagères |
+|---|---|---|---|
+| 1 | `Meuble 1.mp4` | 222 | 6 |
+| 2 | `PXL_20261219_142955508.TS.mp4` (auteurs M à P) | 167 | 6 |
+| 3 | `PXL_20261219_143946316.TS.mp4` (auteurs P à S) | 174 | 6 |
 
 ```bash
-npm run seed                 # ajoute les livres (sans créer de doublons)
-npm run seed -- --replace    # vide d'abord la base, puis charge le meuble 1
+npm run seed                 # ajoute les livres absents (relancer après l'ajout d'un meuble)
+npm run seed -- --replace    # vide d'abord la base, puis charge tous les meubles
 ```
 
-Avec Docker, une base déjà créée n'est pas touchée au démarrage. Pour la remplacer :
-`docker exec recybook node server/dist/seed.js --replace`.
+Avec Docker, une base déjà créée n'est pas touchée au démarrage. Pour y ajouter les nouveaux meubles :
+`docker exec recybook node server/dist/seed.js` (ou `--replace` pour tout recharger).
 
 Les livres arrivent avec le statut « à vérifier ». Un titre présent en plusieurs exemplaires n'a qu'une fiche,
 le nombre d'exemplaires est indiqué en note. Relisez en priorité les fiches dont la note signale une tranche
@@ -177,7 +183,7 @@ server/                 serveur Express
   src/webRatings.ts     notes des lecteurs (Open Library, Google Books)
   src/summaries.ts      résumés (Google Books, Open Library)
   src/translate.ts      traduction des résumés anglais (traductions fournies, sinon Claude)
-seed/                   livres identifiés dans la vidéo du meuble 1 + images
+seed/                   livres identifiés dans les vidéos des meubles + images
 data/                   base SQLite, couvertures en cache, images extraites (non versionné)
 ```
 
